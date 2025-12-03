@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prompt Generator - Poster Edukasi Anak</title>
+<style>
+  :root{
+    --bg:#f5f7fb;--card:#fff;--text:#0f1724;--muted:#6b7280;--accent:#0ea5ff;
+  }
+  [data-theme="dark"]{
+    --bg:#0b1220;--card:#081225;--text:#e6eef8;--muted:#9aa6b2;--accent:#2db7ff;
+  }
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);padding:24px;display:flex;justify-content:center;}
+  .wrap{max-width:900px;width:100%}
+  .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 6px 22px rgba(2,6,23,0.08)}
+  h1{margin:0 0 8px;font-size:20px}
+  label{display:block;margin-top:12px;font-weight:600;color:var(--muted)}
+  input,textarea,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #e6eef8;font-size:15px;background:transparent;color:var(--text)}
+  textarea{min-height:90px;resize:vertical}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  button{padding:10px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+  button.secondary{background:transparent;color:var(--accent);border:1px solid rgba(2,6,23,0.06)}
+  #output{white-space:pre-wrap;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:8px;padding:12px;margin-top:14px;border:1px solid rgba(2,6,23,0.04);min-height:120px}
+  .small{font-size:13px;color:var(--muted);margin-top:8px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}
+  .inline{display:inline-flex;gap:8px}
+  footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+  @media(max-width:600px){.row{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="topbar">
+      <div>
+        <h1>Prompt Generator — Poster Edukasi Anak (3D Cartoon)</h1>
+        <div class="small">Pilih preset atau isi manual → Generate → Copy / Export</div>
+      </div>
+      <div class="inline">
+        <button id="themeToggle" class="secondary">Dark</button>
+      </div>
+    </div>
+
+    <label>Preset Tema</label>
+    <select id="presetSelect">
+      <option value="">— Pilih preset —</option>
+    </select>
+
+    <div class="row" style="margin-top:10px">
+      <div class="col">
+        <label>THEME</label>
+        <input id="theme" placeholder="ex: Fruits, Public Transport..." />
+      </div>
+      <div class="col">
+        <label>TITLE</label>
+        <input id="title" placeholder="ex: FRUITS, SEA ANIMALS..." />
+      </div>
+    </div>
+
+    <label>BACKGROUND STYLE</label>
+    <input id="background" placeholder="ex: white pastel, galaxy sky, underwater..." />
+
+    <label>OBJECT LIST (English–Indonesian — pisahkan koma)</label>
+    <textarea id="objects" placeholder="Apple–Apel, Banana–Pisang, Orange–Jeruk"></textarea>
+
+    <label>STYLE BOOST (opsional)</label>
+    <input id="style" placeholder="ex: glossy, soft glow, Pixar lighting..." />
+
+    <div class="actions">
+      <button id="generateBtn">Generate Prompt</button>
+      <button id="copyBtn" class="secondary">Copy to Clipboard</button>
+      <button id="exportBtn" class="secondary">Export .txt</button>
+      <button id="savePresetBtn" class="secondary">Save Preset</button>
+      <button id="clearPresetsBtn" class="secondary">Clear Presets</button>
+    </div>
+
+    <div id="output" contenteditable="false"></div>
+    <div class="small">Tip: Gunakan eksport untuk batch ke tool image generation. Preset tersimpan di browser (localStorage).</div>
+    <footer>Made with ❤️ — langsung deploy ke GitHub Pages / Vercel / Netlify</footer>
+  </div>
+</div>
+
+<script>
+/* --- Preset list (50 contoh, bisa edit) --- */
+const PRESETS = {
+  "Fruits": {
+    theme:"Fruits",
+    title:"FRUITS",
+    background:"clean white background with soft pastel shapes",
+    objects:"Apple–Apel, Banana–Pisang, Orange–Jeruk, Mango–Mangga, Grape–Anggur, Watermelon–Semangka",
+    style:"glossy fruit surfaces, cute expressions, vibrant lighting"
+  },
+  "Public Transport": {
+    theme:"Public Transport",
+    title:"PUBLIC TRANSPORT",
+    background:"colorful futuristic city with roads, rails, sea port, airport",
+    objects:"Plane–Pesawat, Helicopter–Helikopter, Train–Kereta, Bus–Bis, Taxi–Taksi, Truck–Truk, Ship–Kapal, Motorcycle–Motor, Traffic Light–Lampu Lalu Lintas, Road–Jalan",
+    style:"Pixar 3D, soft glow, cute smiling vehicle faces"
+  },
+  "Animals": {
+    theme:"Animals",
+    title:"ANIMALS",
+    background:"bright nature jungle with blue sky",
+    objects:"Lion–Singa, Elephant–Gajah, Monkey–Monyet, Tiger–Harimau, Giraffe–Jerapah, Bear–Beruang",
+    style:"soft shading, friendly faces, colorful palette"
+  },
+  /* Tambah 47 preset lain sesuai paket 50 kamu... */
+};
+
+/* populate select */
+const presetSelect = document.getElementById('presetSelect');
+Object.keys(PRESETS).forEach(key=>{
+  const o=document.createElement('option'); o.value=key; o.textContent=key; presetSelect.appendChild(o);
+});
+
+/* elements */
+const themeEl = document.getElementById('theme');
+const titleEl = document.getElementById('title');
+const backgroundEl = document.getElementById('background');
+const objectsEl = document.getElementById('objects');
+const styleEl = document.getElementById('style');
+const outputEl = document.getElementById('output');
+const generateBtn = document.getElementById('generateBtn');
+const copyBtn = document.getElementById('copyBtn');
+const exportBtn = document.getElementById('exportBtn');
+const savePresetBtn = document.getElementById('savePresetBtn');
+const clearPresetsBtn = document.getElementById('clearPresetsBtn');
+const themeToggle = document.getElementById('themeToggle');
+
+/* load preset to form */
+presetSelect.addEventListener('change', e=>{
+  const k = e.target.value;
+  if(!k){ themeEl.value=''; titleEl.value=''; backgroundEl.value=''; objectsEl.value=''; styleEl.value=''; return; }
+  const p = PRESETS[k];
+  themeEl.value = p.theme || '';
+  titleEl.value = p.title || '';
+  backgroundEl.value = p.background || '';
+  objectsEl.value = p.objects || '';
+  styleEl.value = p.style || '';
+});
+
+/* generate output */
+function buildPrompt(){
+  const theme = themeEl.value.trim() || '(THEME)';
+  const title = titleEl.value.trim() || '(TITLE)';
+  const background = backgroundEl.value.trim() || '(BACKGROUND STYLE)';
+  const objects = objectsEl.value.trim() || '(OBJECT LIST)';
+  const style = styleEl.value.trim() || '';
+  return `Create a high-quality, vibrant 3D Pixar-style children's educational poster about ${theme}.\n\nAdd a big title at the top: "${title}".\n\nBackground: ${background}.\n\nDisplay all objects from the theme in a clean, structured, fun poster layout with soft spacing.\n\nEach object must include a bilingual label in English – Indonesian format.\n\nObjects to include: ${objects}.\n\nStyle requirements: colorful kid-friendly palette, smooth shading, glossy surface, rounded shapes, cute smiling expressions, clean outlines, consistent lighting.\n\n${style ? ('Style boost: ' + style + '.') : ''}\n\nTechnical: 8K resolution, vertical 4:5 poster ratio, ultra-clean rendering, no watermark, no incorrect text.`;
+}
+
+generateBtn.addEventListener('click', ()=>{ outputEl.textContent = buildPrompt(); });
+
+copyBtn.addEventListener('click', async ()=>{
+  const txt = outputEl.textContent.trim();
+  if(!txt) return alert('Generate prompt terlebih dahulu.');
+  try{
+    await navigator.clipboard.writeText(txt);
+    copyBtn.textContent = 'Copied ✓';
+    setTimeout(()=> copyBtn.textContent = 'Copy to Clipboard',1200);
+  }catch(e){
+    alert('Clipboard failed — gunakan manual copy.');
+  }
+});
+
+/* export as .txt */
+exportBtn.addEventListener('click', ()=>{
+  const txt = outputEl.textContent.trim();
+  if(!txt) return alert('Generate prompt terlebih dahulu.');
+  const blob = new Blob([txt], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download = (titleEl.value || 'prompt') + '.txt'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* save preset to localStorage */
+savePresetBtn.addEventListener('click', ()=>{
+  const key = prompt('Simpan preset dengan nama:');
+  if(!key) return;
+  const obj = {theme:themeEl.value, title:titleEl.value, background:backgroundEl.value, objects:objectsEl.value, style:styleEl.value};
+  const saved = JSON.parse(localStorage.getItem('user_presets')||'{}');
+  saved[key] = obj;
+  localStorage.setItem('user_presets', JSON.stringify(saved));
+  alert('Preset disimpan: ' + key);
+  loadUserPresets(); // refresh
+});
+
+/* clear user presets */
+clearPresetsBtn.addEventListener('click', ()=>{
+  if(confirm('Hapus semua preset yang disimpan di browser?')){ localStorage.removeItem('user_presets'); alert('Dihapus'); loadUserPresets(); }
+});
+
+/* load user presets into select */
+function loadUserPresets(){
+  const saved = JSON.parse(localStorage.getItem('user_presets')||'{}');
+  // first remove existing user optgroup
+  const existing = document.querySelector('optgroup[user-presets]');
+  if(existing) existing.remove();
+  if(Object.keys(saved).length===0) return;
+  const og = document.createElement('optgroup'); og.label = 'User Presets'; og.setAttribute('user-presets','1');
+  Object.keys(saved).forEach(k=>{
+    const o=document.createElement('option'); o.value='__user__'+k; o.textContent='(You) '+k; og.appendChild(o);
+  });
+  presetSelect.appendChild(og);
+}
+presetSelect.addEventListener('change', e=>{
+  const v = e.target.value;
+  if(!v) return;
+  if(v.startsWith('__user__')){
+    const key = v.replace('__user__','');
+    const saved = JSON.parse(localStorage.getItem('user_presets')||'{}');
+    const p = saved[key];
+    if(p){
+      themeEl.value = p.theme; titleEl.value = p.title; backgroundEl.value = p.background; objectsEl.value = p.objects; styleEl.value = p.style;
+    }
+  }
+});
+
+/* theme toggle */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  themeToggle.textContent = t==='dark' ? 'Light' : 'Dark';
+  localStorage.setItem('ui_theme', t);
+}
+themeToggle.addEventListener('click', ()=> applyTheme(document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark'));
+(function init(){
+  // populate presets (done). Load user presets.
+  loadUserPresets();
+  // restore theme
+  const t = localStorage.getItem('ui_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  applyTheme(t);
+})();
+</script>
+</body>
+</html>
